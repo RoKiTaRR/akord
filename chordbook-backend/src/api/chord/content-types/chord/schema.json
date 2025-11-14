@@ -1,0 +1,31 @@
+{
+  "collectionName": "chords",
+  "info": {
+    "singularName": "chord",
+    "pluralName": "chords",
+    "displayName": "Chord"
+  },
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "quality": {
+      "type": "enumeration",
+      "enum": [
+        "major",
+        "minor",
+        "dim",
+        "aug",
+        "sus2",
+        "sus4",
+        "maj7",
+        "min7",
+        "dom7"
+      ]
+    },
+    "tones": {
+      "type": "json"
+    }
+  }
+}

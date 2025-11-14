@@ -1,0 +1,70 @@
+{
+  "collectionName": "songs",
+  "info": {
+    "singularName": "song",
+    "pluralName": "songs",
+    "displayName": "Song"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "minLength": 2
+    },
+    "lyricsMd": {
+      "type": "text"
+    },
+    "chords": {
+      "type": "json"
+    },
+    "key": {
+      "type": "enumeration",
+      "enum": [
+        "C",
+        "C_sharp",
+        "D",
+        "D_sharp",
+        "E",
+        "F",
+        "F_sharp",
+        "G",
+        "G_sharp",
+        "A",
+        "A_sharp",
+        "B"
+      ],
+      "default": "C"
+    },
+    "bpm": {
+      "type": "integer",
+      "min": 40,
+      "max": 300
+    },
+    "genre": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::genre.genre"
+    },
+    "artist": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::artist.artist"
+    },
+    "album": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::album.album"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "publishedAt": {
+      "type": "datetime"
+    }
+  }
+}

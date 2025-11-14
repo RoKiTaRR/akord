@@ -1,0 +1,35 @@
+{
+  "name": "chordbook-backend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Chordbook backend powered by Strapi v4",
+  "scripts": {
+    "develop": "strapi develop",
+    "build": "strapi build",
+    "start": "strapi start",
+    "seed": "node ./scripts/seed.js"
+  },
+  "dependencies": {
+    "@strapi/strapi": "4.24.5",
+    "@strapi/plugin-cloud": "4.24.5",
+    "@strapi/plugin-i18n": "4.24.5",
+    "@strapi/plugin-users-permissions": "4.24.5",
+    "ajv": "^8.17.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "5.3.4",
+    "sqlite3": "^5.1.7",
+    "styled-components": "5.3.3"
+  },
+  "author": {
+    "name": "A Strapi developer"
+  },
+  "strapi": {
+    "uuid": "ea486316-81b2-4eab-b2f1-738c3c9f0166"
+  },
+  "engines": {
+    "node": ">=18.0.0 <=20.x.x",
+    "npm": ">=6.0.0"
+  },
+  "license": "MIT"
+}
