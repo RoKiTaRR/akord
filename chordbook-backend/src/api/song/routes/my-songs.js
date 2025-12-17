@@ -7,7 +7,6 @@ module.exports = {
       path: '/my/songs',
       handler: 'song.me',
       config: {
-        auth: { scope: ['authenticated'] },
         policies: [],
         middlewares: [],
       },

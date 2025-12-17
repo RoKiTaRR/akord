@@ -18,14 +18,13 @@ module.exports = {
       method: 'POST',
       path: '/songs',
       handler: 'song.create',
-      config: { auth: { scope: ['authenticated'] } },
+      config: {},
     },
     {
       method: 'PUT',
       path: '/songs/:id',
       handler: 'song.update',
       config: {
-        auth: { scope: ['authenticated'] },
         policies: ['api::song.is-owner'],
       },
     },
@@ -34,7 +33,6 @@ module.exports = {
       path: '/songs/:id',
       handler: 'song.delete',
       config: {
-        auth: { scope: ['authenticated'] },
         policies: ['api::song.is-owner'],
       },
     },
