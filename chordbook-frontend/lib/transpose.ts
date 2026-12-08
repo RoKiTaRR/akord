@@ -34,7 +34,11 @@ export function transposeChord(chord: string, semitones: number): string {
 }
 
 export function transposeText(text: string, semitones: number): string {
-  return text
+  const chordProText = text.replace(/\[([^\]]+)\]/g, (match, chord: string) =>
+    isChordToken(chord) ? `[${transposeChord(chord, semitones)}]` : match
+  );
+
+  return chordProText
     .split(/(\r?\n)/)
     .map((line, index) => {
       if (index % 2 === 1) return line;
@@ -50,9 +54,14 @@ export function transposeText(text: string, semitones: number): string {
 export function decorateLyrics(markdown?: string | null): string {
   if (!markdown) return '';
 
-  return markdown.replace(/\\n/g, '\n').replace(
+  return markdown
+    .replace(/\\n/g, '\n')
+    .replace(/\[([^\]]+)\]/g, (match, chord: string) =>
+      isChordToken(chord) ? `<span class="chord-token">${chord}</span>` : match
+    )
+    .replace(
     CHORD_IN_TEXT,
     (match, prefix: string, chord: string) =>
       isChordToken(chord) ? `${prefix}<span class="chord-token">${chord}</span>` : match
-  );
+    );
 }

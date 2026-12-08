@@ -74,6 +74,8 @@ npm ci && NODE_OPTIONS=--max-old-space-size=384 npm run build
 
 Після першого успішного старту відкрийте `https://<service>.onrender.com/admin` і створіть адміністратора. Це обліковий запис Strapi Admin, не користувач API. Для створення та редагування пісень окремо створіть API-користувача через **Users & Permissions → Users** і призначте роль `Authenticated`. Bootstrap у `src/index.js` налаштовує потрібні права цієї ролі під час запуску. Переконайтеся, що публічне читання пісень дозволене.
 
+Для самостійної реєстрації перевірте **Settings → Users & Permissions Plugin → Advanced Settings → Enable sign-ups**. Strapi 4 за замовчуванням дозволяє sign-up, але цей перемикач могли вимкнути в налаштуваннях.
+
 ## 4. Створіть frontend на Vercel
 
 Імпортуйте той самий репозиторій у Vercel:

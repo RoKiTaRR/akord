@@ -260,3 +260,29 @@
 - **Після:** зазначено встановлений `pg` і наявний `DEPLOY.md`.
 - **Як перевірити:** відкрити посилання «Деплой» у README.
 - **Скріншот:** секція «Деплой» README з робочим посиланням на інструкцію.
+
+## Додаткове покращення авторизації та пісень
+
+### Стан акаунта, реєстрація та приватні маршрути
+- **Проблема:** Toolbar показував вихід без перевірки сесії; реєстрації не було, а меню не відповідало стану користувача.
+- **Файли:** `chordbook-frontend/components/Toolbar.tsx`, `components/Nav.tsx`, `components/LogoutButton.tsx`, `lib/authCookie.server.ts`, `lib/authSession.server.ts`, `app/api/auth/login/route.ts`, `app/api/auth/register/route.ts`, `app/api/auth/logout/route.ts`, `app/login/page.tsx`, `app/register/page.tsx`, `app/editor/layout.tsx`, `middleware.ts`
+- **До:** у навігації завжди був «Вийти»; не було UI та Route Handler для створення акаунта; middleware перевіряв лише `/editor/*` та `/me`.
+- **Після:** server Toolbar підтверджує сесію через Strapi `/api/users/me`; гостю показує вхід/реєстрацію, користувачу — ініціал аватара, нікнейм, «Мої пісні», додавання та вихід. Реєстрація викликає `/api/auth/local/register`, а вхід і реєстрація встановлюють 7-денну HttpOnly cookie. `/editor/*`, `/me` і `/my-songs` захищені на middleware-рівні; редактор додатково перевіряє дійсну сесію на сервері.
+- **Як перевірити:** у приватному вікні перевірити гостьове меню та redirect; зареєструвати користувача, перевірити ім'я в Toolbar, `/my-songs`, створення пісні та logout. Перевірити, що cookie має HttpOnly і Secure на HTTPS.
+- **Скріншот:** гостьове меню, форма реєстрації, меню авторизованого користувача та список його пісень.
+
+### ChordPro редактор і відтворення
+- **Проблема:** створення/редагування вимагало ручного введення тексту без preview чи масиву акордів; перегляд не мав засобів для гри.
+- **Файли:** `chordbook-frontend/components/SongEditorForm.tsx`, `components/LyricsContent.tsx`, `components/SongPlayer.tsx`, `lib/chordLyrics.ts`, `lib/chordLyrics.test.ts`, `lib/songOptions.ts`, `lib/songOptions.test.ts`, `lib/transpose.ts`, `lib/transpose.test.ts`, `app/editor/new/page.tsx`, `app/editor/[id]/page.tsx`, `app/songs/[id]/page.tsx`
+- **До:** редактор показував лише textarea; `chords` не заповнювався автоматично; перегляд мав лише статичний текст.
+- **Після:** додано ChordPro `[Am]...`, розпізнавання окремих рядків акордів, живий безпечний preview, швидкі акорди за тональністю, range для BPM та автоформування `chords`. Player має локальне транспонування, autoscroll зі швидкістю та масштабування шрифту.
+- **Як перевірити:** створити пісню з `[Am]Текст [C]продовження` і окремим рядком `G D Em C`; зберегти, відкрити деталі, перевірити акорди, транспонування, розмір шрифту й автопрокрутку.
+- **Скріншот:** редактор із quick chords і preview; сторінка пісні з controls player.
+
+### Власник і тональності
+- **Проблема:** посилання редагування було видимим для всіх; приватна edit-сторінка завантажувала пісню без перевірки належності; schema підтримувала лише мажорні ключі.
+- **Файли:** `chordbook-frontend/app/songs/[id]/page.tsx`, `app/editor/[id]/page.tsx`, `app/my-songs/page.tsx`, `app/me/page.tsx`, `app/robots.ts`, `chordbook-backend/src/api/song/content-types/song/schema.json`
+- **До:** edit action не залежав від `isOwner`, edit page брав публічний URL напряму, а `/my-songs` не існував.
+- **Після:** редагування/видалення видно лише власнику, серверний edit-loader знаходить запис у `/api/my/songs`, додано канонічний маршрут `/my-songs` і сумісний redirect `/me`; robots закриває обидва приватні шляхи. Strapi enum тепер містить мажорні та мінорні ключі, включно з Am.
+- **Як перевірити:** під користувачем B відкрити `/editor/<id>` пісні користувача A — має бути 404; прямий update/delete має отримати 403 від backend. Перезапустити Strapi після зміни schema та перевірити створення пісні в Am.
+- **Скріншот:** відсутня кнопка редагування для чужої пісні; вибір Am у редакторі.

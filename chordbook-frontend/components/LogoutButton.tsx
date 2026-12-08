@@ -3,8 +3,8 @@ import { t, type Language } from '../lib/i18n';
 
 export default function LogoutButton({ language = 'uk' }: { language?: Language }) {
   async function onClick() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.href = '/login';
+    const response = await fetch('/api/auth/logout', { method: 'POST' });
+    if (response.ok) window.location.assign('/');
   }
 
   return (

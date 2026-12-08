@@ -1,25 +1,26 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
-import rehypeSanitize from 'rehype-sanitize';
 import { getSong } from '@/lib/api';
 import ChordBadge from '@/components/ChordBadge';
-import { decorateLyrics } from '@/lib/transpose';
-import { lyricsSanitizeSchema } from '@/lib/lyrics';
+import SongPlayer from '@/components/SongPlayer';
 import { getSiteUrl, serializeJsonLd, stripMarkdown } from '@/lib/seo';
 import { getLanguage } from '@/lib/i18n.server';
 import { t } from '@/lib/i18n';
 import { authFetch } from '@/lib/authFetch.server';
 import { ApiError } from '@/lib/apiError';
 import DeleteSongButton from '@/components/DeleteSongButton';
+import { extractSongChords } from '@/lib/chordLyrics';
+import { getSongKeyLabel } from '@/lib/songOptions';
 
-function extractChords(chordsJson?: any) {
+function extractStoredChords(chordsJson?: unknown): string[] {
   if (!chordsJson) return [];
   try {
     const parsed = typeof chordsJson === 'string' ? JSON.parse(chordsJson) : chordsJson;
-    return parsed?.map((c: any) => c.chord).filter(Boolean) ?? [];
+    return Array.isArray(parsed)
+      ? parsed.flatMap((item) =>
+          item && typeof item.chord === 'string' ? [item.chord] : []
+        )
+      : [];
   } catch {
     return [];
   }
@@ -71,8 +72,12 @@ export default async function SongDetail({ params }: { params: { id: string } })
   const artist = s?.artist?.data?.attributes?.name ?? s?.artist?.name;
   const album = s?.album?.data?.attributes?.title ?? s?.album?.title;
   const genre = s?.genre?.data?.attributes?.name ?? s?.genre?.name;
-  const chords = extractChords(s?.chords);
-  const lyrics = decorateLyrics(s?.lyricsMd);
+  const chords = [
+    ...new Set([
+      ...extractStoredChords(s?.chords),
+      ...extractSongChords(s?.lyricsMd).map(({ chord }) => chord),
+    ]),
+  ];
   const canonical = new URL(`/songs/${encodeURIComponent(params.id)}`, getSiteUrl()).toString();
   const jsonLd = serializeJsonLd({
     '@context': 'https://schema.org',
@@ -109,17 +114,21 @@ export default async function SongDetail({ params }: { params: { id: string } })
                     {t(language, 'genre')}: {genre}
                   </span>
                 )}
+                {s?.key && <span>{t(language, 'key')}: {getSongKeyLabel(s.key)}</span>}
+                {s?.bpm && <span>{s.bpm} {t(language, 'bpm')}</span>}
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link
-                href={`/editor/${s?.id ?? params.id}`}
-                className="text-sm font-semibold text-emerald-600 dark:text-emerald-300 border border-emerald-400/70 rounded-xl px-4 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-900/40"
-              >
-                {t(language, 'edit')}
-              </Link>
               {isOwner && (
-                <DeleteSongButton songId={params.id} language={language} />
+                <>
+                  <Link
+                    href={`/editor/${s?.id ?? params.id}`}
+                    className="rounded-xl border border-emerald-400/70 px-4 py-2 text-sm font-semibold text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
+                  >
+                    {t(language, 'edit')}
+                  </Link>
+                  <DeleteSongButton songId={params.id} language={language} />
+                </>
               )}
             </div>
           </div>
@@ -132,31 +141,7 @@ export default async function SongDetail({ params }: { params: { id: string } })
           )}
         </div>
 
-        <section className="prose dark:prose-invert max-w-none bg-white/70 dark:bg-gray-900/70 rounded-3xl border border-gray-200 dark:border-gray-800 px-6 py-6 shadow-sm lyrics-markdown">
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeRaw, [rehypeSanitize, lyricsSanitizeSchema]]}
-            components={{
-              h1: ({ children }) => (
-                <h2 className="text-2xl font-semibold mt-4 border-b border-gray-200 dark:border-gray-800 pb-2">
-                  {children}
-                </h2>
-              ),
-              h2: ({ children }) => <h3 className="text-xl font-semibold mt-3">{children}</h3>,
-              strong: ({ children }) => (
-                <strong className="text-emerald-600 dark:text-emerald-300">{children}</strong>
-              ),
-              p: ({ children }) => <p className="leading-relaxed whitespace-pre-wrap">{children}</p>,
-              ul: ({ children }) => <ul className="list-disc pl-6 space-y-1">{children}</ul>,
-              ol: ({ children }) => <ol className="list-decimal pl-6 space-y-1">{children}</ol>,
-              code: ({ children }) => (
-                <code className="rounded bg-gray-100 dark:bg-gray-800 px-1 py-0.5 text-sm">{children}</code>
-              ),
-            }}
-          >
-            {lyrics}
-          </ReactMarkdown>
-        </section>
+        <SongPlayer lyrics={s?.lyricsMd} language={language} />
       </article>
     </>
   );

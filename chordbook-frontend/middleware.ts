@@ -11,5 +11,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/editor/:path*', '/me'],
+  matcher: ['/editor/:path*', '/me', '/my-songs/:path*'],
 };

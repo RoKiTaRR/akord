@@ -28,7 +28,7 @@ export default function DeleteSongButton({
         return;
       }
 
-      router.push('/me');
+      router.push('/my-songs');
       router.refresh();
     } catch {
       setError(t(language, 'failedToDelete'));

@@ -30,4 +30,8 @@ describe('transposeText', () => {
     expect(transposeText('Am F C G', 2)).toBe('Bm G D A');
     expect(transposeText('C/G D/F#', 2)).toBe('D/A E/G#');
   });
+
+  it('transposes ChordPro tokens without changing lyric text', () => {
+    expect(transposeText('[Am]Hello [C]world', 2)).toBe('[Bm]Hello [D]world');
+  });
 });

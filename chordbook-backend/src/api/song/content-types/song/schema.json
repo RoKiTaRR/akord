@@ -34,7 +34,19 @@
         "G_sharp",
         "A",
         "A_sharp",
-        "B"
+        "B",
+        "C_minor",
+        "C_sharp_minor",
+        "D_minor",
+        "D_sharp_minor",
+        "E_minor",
+        "F_minor",
+        "F_sharp_minor",
+        "G_minor",
+        "G_sharp_minor",
+        "A_minor",
+        "A_sharp_minor",
+        "B_minor"
       ],
       "default": "C"
     },
