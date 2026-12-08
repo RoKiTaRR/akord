@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getInitialTheme } from '../lib/theme';
+import { t, type Language } from '../lib/i18n';
 
 type Theme = 'light' | 'dark' | null;
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ language }: { language: Language }) {
   const [theme, setTheme] = useState<Theme>(null);
 
   useEffect(() => {
@@ -33,7 +34,11 @@ export default function ThemeToggle() {
   };
 
   const label =
-    theme === 'light' ? '🌞 Light' : theme === 'dark' ? '🌙 Dark' : '🌗 Theme';
+    theme === 'light'
+      ? `🌞 ${t(language, 'themeLight')}`
+      : theme === 'dark'
+        ? `🌙 ${t(language, 'themeDark')}`
+        : `🌗 ${t(language, 'theme')}`;
 
   return (
     <button

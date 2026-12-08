@@ -7,14 +7,16 @@
     "develop": "strapi develop",
     "build": "strapi build",
     "start": "strapi start",
-    "seed": "node ./scripts/seed.js"
+    "seed": "node ./scripts/seed.js",
+    "replace-songs": "node ./scripts/replace-songs.js"
   },
   "dependencies": {
-    "@strapi/strapi": "4.24.5",
     "@strapi/plugin-cloud": "4.24.5",
     "@strapi/plugin-i18n": "4.24.5",
     "@strapi/plugin-users-permissions": "4.24.5",
+    "@strapi/strapi": "4.24.5",
     "ajv": "^8.17.1",
+    "pg": "^8.23.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "5.3.4",

@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { decorateLyrics, isChordToken, transposeChord, transposeText } from './transpose';
+
+describe('transposeChord', () => {
+  it('transposes flat roots and uses flat spelling when applicable', () => {
+    expect(transposeChord('Bb', 1)).toBe('B');
+    expect(transposeChord('Eb', 2)).toBe('F');
+    expect(transposeChord('Bb', 3)).toBe('Db');
+  });
+
+  it('transposes slash chords including their bass note', () => {
+    expect(transposeChord('C/G', 2)).toBe('D/A');
+    expect(transposeChord('D/F#', 2)).toBe('E/G#');
+  });
+
+  it('does not interpret lowercase words as chord tokens', () => {
+    expect(isChordToken('a')).toBe(false);
+    expect(isChordToken('am')).toBe(false);
+    expect(decorateLyrics('a am Am')).toBe(
+      'a am <span class="chord-token">Am</span>'
+    );
+  });
+});
+
+describe('transposeText', () => {
+  it('leaves prose intact and transposes chord-only lines', () => {
+    expect(transposeText('Hello from the chord book', 2)).toBe(
+      'Hello from the chord book'
+    );
+    expect(transposeText('Am F C G', 2)).toBe('Bm G D A');
+    expect(transposeText('C/G D/F#', 2)).toBe('D/A E/G#');
+  });
+});

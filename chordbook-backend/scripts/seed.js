@@ -36,6 +36,16 @@ async function ensureUser(strapi, { email, username, password, roleId }) {
     .findOne({ where: { email } });
 
   if (!user) {
+    if (!password) {
+      throw new Error('Set SEED_USER_PASSWORD before creating the demo user.');
+    }
+
+    if (process.env.NODE_ENV === 'production' && password === 'password123') {
+      throw new Error(
+        'Refusing to create the demo user with password123 in production.'
+      );
+    }
+
     user = await strapi.entityService.create('plugin::users-permissions.user', {
       data: {
         email,
@@ -135,7 +145,7 @@ async function run() {
     const demoUser = await ensureUser(strapi, {
       email: 'demo@chordbook.dev',
       username: 'demo',
-      password: 'password123',
+      password: process.env.SEED_USER_PASSWORD,
       roleId: authenticated.id,
     });
 

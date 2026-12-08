@@ -1,6 +1,7 @@
 'use client';
+import { t, type Language } from '../lib/i18n';
 
-export default function LogoutButton() {
+export default function LogoutButton({ language = 'uk' }: { language?: Language }) {
   async function onClick() {
     await fetch('/api/auth/logout', { method: 'POST' });
     window.location.href = '/login';
@@ -8,7 +9,7 @@ export default function LogoutButton() {
 
   return (
     <button onClick={onClick} className="px-3 py-2 border rounded">
-      Logout
+      {t(language, 'logout')}
     </button>
   );
 }

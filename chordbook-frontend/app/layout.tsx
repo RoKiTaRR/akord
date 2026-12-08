@@ -2,6 +2,8 @@ import './globals.css';
 import Toolbar from '../components/Toolbar';
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { getLanguage } from '../lib/i18n.server';
+import { t } from '../lib/i18n';
 
 const themeInitScript = `
 (function() {
@@ -21,17 +23,22 @@ const themeInitScript = `
   }
 })();`;
 
-export const metadata: Metadata = {
-  title: 'ChordBook',
-  description: 'Songs and chords manager',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const language = await getLanguage();
+  return {
+    title: 'ChordBook',
+    description: t(language, 'siteDescription'),
+  };
+}
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const language = await getLanguage();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={language} suppressHydrationWarning>
       <body className="min-h-screen bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 transition-colors">
         <Script id="theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <Toolbar />
+        <Toolbar language={language} />
         <main className="container py-6">{children}</main>
       </body>
     </html>

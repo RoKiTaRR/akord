@@ -13,11 +13,15 @@ const toSearchParams = (params: Record<string, string | number>) =>
 
 export async function getSongs(params: Record<string, string | number> = {}) {
   const usp = new URLSearchParams({ populate: '*', ...toSearchParams(params) });
-  const res = await fetch(`${API}/api/songs?${usp.toString()}`, { cache: 'no-store' });
+  const res = await fetch(`${API}/api/songs?${usp.toString()}`, {
+    next: { revalidate: 60, tags: ['songs'] },
+  });
   return json<{ data: any[]; meta: any }>(res);
 }
 
 export async function getSong(id: string | number) {
-  const res = await fetch(`${API}/api/songs/${id}?populate=*`, { cache: 'no-store' });
+  const res = await fetch(`${API}/api/songs/${id}?populate=*`, {
+    next: { revalidate: 60, tags: ['songs', `song-${id}`] },
+  });
   return json<{ data: any }>(res);
 }

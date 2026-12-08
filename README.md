@@ -1,90 +1,115 @@
 # ChordBook
 
-Full-stack song and chord manager built with **Strapi v4** (REST, SQLite) and **Next.js 14 App Router**. The backend exposes secure endpoints with ownership policies, custom `/api/my/songs` filtering, seed data, and CORS tuned for the frontend. The frontend provides SSR song browsing, authenticated dashboards, chord-aware editing with transpose helpers, and Tailwind-powered theming.
+ChordBook — застосунок для зберігання пісень та акордів. Backend: Strapi 4.24.5; frontend: Next.js 14 App Router, TypeScript і Tailwind CSS.
 
-## Tech Highlights
-- **Strapi backend**: Songs, Artists, Albums, Genres, Chords collections; lifecycle + policy enforcing per-user ownership; REST-only configuration; CORS/security hardening; seed script for demo data.
-- **Next.js frontend**: App Router + TypeScript, Tailwind, dark/light theme toggle, cookie-based Strapi JWT auth, protected `/me` view, editors at `/editor/new` and `/editor/[id]`, markdown lyrics with chord transpose utilities.
-- **Dev tooling**: Shared `.env` templates, PM2 ecosystem configs (Prompt #10), run helper script, lint/typecheck-ready frontend, standalone Next build for deployment.
+## Структура
 
-## Repository Layout
+- `chordbook-backend/` — Strapi API, SQLite для локального запуску, скрипти seed/backfill.
+- `chordbook-frontend/` — Next.js інтерфейс і Route Handlers-проксі для авторизованих операцій.
+- `run.sh` — допоміжний запуск обох серверів у Bash-середовищі.
+
+## Вимоги
+
+- Node.js 20 (проєкт Strapi вказує підтримку Node 18–20; перевірте вимоги встановленої версії Strapi).
+- npm.
+
+## Змінні середовища
+
+Скопіюйте приклади у відповідні `.env` файли та за потреби змініть локальні значення. Не комітьте `.env` або `.env.local`.
+
+### Backend: `chordbook-backend/.env`
+
+Приклад назв і локальних значень є у `chordbook-backend/.env.example`:
+
+- Strapi: `HOST`, `PORT`, `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `JWT_SECRET`, `PUBLIC_URL`.
+- CORS: `CORS_ORIGIN` — один або кілька origin через кому.
+- Seed: `SEED_USER_PASSWORD` — пароль демо-користувача; задайте його самостійно перед `npm run seed`. У production слабкий `password123` заборонений.
+- База: локально використовується `DATABASE_CLIENT=sqlite` і `DATABASE_FILENAME`; PostgreSQL доступний через `pg`, `DATABASE_URL` або host/port/name/user/password та SSL налаштування.
+
+### Frontend: `chordbook-frontend/.env.local`
+
+Приклад у `chordbook-frontend/.env.example`:
+
+- `NEXT_PUBLIC_API_URL` — адресу Strapi використовує браузерний код.
+- `API_URL_INTERNAL` — адресу Strapi використовують серверні helpers та Route Handlers.
+- `JWT_COOKIE_NAME` — назва cookie JWT; за замовчуванням `strapi_jwt`.
+- `NEXT_PUBLIC_SITE_URL` — базова публічна адреса сайту для canonical, sitemap і robots.
+
+Локально значення обох API URL зазвичай `http://localhost:1337`, а `NEXT_PUBLIC_SITE_URL` — `http://localhost:3000`. Для production використовуйте відповідні URL розгорнутих сервісів і сильні випадкові секрети.
+
+## Локальний запуск у PowerShell
+
+У першому терміналі:
+
+```powershell
+Set-Location .\chordbook-backend
+npm install
+npm run develop
 ```
-chordbook-backend/   # Strapi project
-chordbook-frontend/  # Next.js project
-run.sh               # helper script to boot both dev servers
-README.md            # this file
+
+У другому терміналі:
+
+```powershell
+Set-Location .\chordbook-frontend
+npm install
+npm run dev
 ```
 
-## Prerequisites
-- Node.js 18+ and npm
-- SQLite (bundled with Strapi defaults)
-- Recommended: separate terminals if not using `run.sh`
+Frontend: <http://localhost:3000>; Strapi API та адмінка: <http://localhost:1337> і <http://localhost:1337/admin>.
 
-## Environment
-Update `.env` files before running:
-- `chordbook-backend/.env` or `.env.example`
-- `chordbook-frontend/.env.local`
+`run.sh` можна використовувати в Bash-сумісному середовищі; він виконує `npm install` і запускає обидва dev-сервери. У Windows рекомендований ручний запуск у двох PowerShell-терміналах.
 
-## Quick Start
-```bash
-./run.sh
-```
-The script installs dependencies (if needed), starts Strapi (`npm run develop`) in the background, and then launches the Next.js dev server on port 3000. Press `Ctrl+C` to stop; the script will terminate the backend process.
+## Seed та дані
 
-## Manual Workflow
-1. **Backend**
-   ```bash
-   cd chordbook-backend
-   npm install
-   npm run develop      # dev mode with auto-reload
-   # npm run build && npm run start  # production build
-   ```
-2. **Frontend**
-   ```bash
-   cd chordbook-frontend
-   npm install
-   npm run dev          # Next.js dev server
-   # npm run build && npm run start  # production build
-   ```
+Для створення демо-користувача задайте `SEED_USER_PASSWORD` у backend `.env`, потім з каталогу backend виконайте:
 
-## Testing & Linting
-- Backend: use Strapi’s CLI (`npm run test` if configured) or custom tests.
-- Frontend:
-  ```bash
-  cd chordbook-frontend
-  npm run lint
-  npm run typecheck
-  npm run build
-  ```
-
-## Deployment Notes
-Refer to **Prompt #10** instructions (included earlier) for PM2, Nginx, SSL, and environment hardening. Key points:
-- Backend served on port 1337 via PM2 (`ecosystem.config.js`).
-- Frontend built with `next build` (standalone) and served on port 3000 via PM2.
-- Nginx reverse proxy terminates SSL (Certbot-managed) and routes `/` to the frontend, `/api` & `/uploads` to Strapi.
-- Ensure `PUBLIC_URL`, `CORS_ORIGIN`, and `.env.production` variables use your domain.
-
-## Seed Data
-Run once to populate demo user/content:
-```bash
-cd chordbook-backend
+```powershell
 npm run seed
 ```
-Creates genres (Rock/Pop/Folk), Example Artist/Album, demo song, and `demo@chordbook.dev / password123` user.
 
-## Auth & Editors
-- Login at `/login` (frontend) → sets `strapi_jwt` cookie via `/api/auth/login` proxy.
-- Protected endpoints: `/api/my/songs`, `/me`, `/editor/*` rely on JWT + Strapi policies.
-- Editors support chord transpose buttons and REST saves through Next API routes proxied to Strapi.
+Не використовуйте `password123` у production. Скрипт `scripts/backfill-owner.js` призначає власника лише пісням без owner; після резервної копії БД запустіть його з ID користувача:
 
-## Theme & UI
-- Tailwind-based styling with dynamic theme toggle (localStorage + `document.documentElement.classList`).
-- Components: `Toolbar`, `SongCard`, `ChordBadge`, `ThemeToggle`, `LogoutButton`.
-- Responsive layout with SSR lists/detail pages.
+```powershell
+node .\scripts\backfill-owner.js <user-id>
+```
 
-## Support
-- For Strapi issues: `chordbook-backend` repo docs.
-- For Next.js frontend: `chordbook-frontend` docs or `npm run lint/typecheck/build`.
-- Deployment questions: revisit the PM2/Nginx instructions included above.
+Скрипт `npm run replace-songs` замінює наявні записи пісень. Перед запуском зробіть резервну копію; не запускайте на важливій БД без перевірки його коду.
 
-Happy hacking! 🎸
+## Перевірки
+
+Frontend:
+
+```powershell
+npm test
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Backend:
+
+```powershell
+npm run build
+npm audit
+```
+
+Наразі backend не має окремих npm scripts для lint/typecheck/test. Аудит залежностей можна також виконати з каталогу frontend через `npm audit`.
+
+## Основні можливості
+
+- Публічний каталог пісень, пошук і сторінки деталей.
+- Аутентифікація через Strapi users-permissions; frontend зберігає JWT у HttpOnly cookie.
+- Редагування власних пісень, транспонування акордів, вибір тональності й темпу.
+- UA/EN для інтерфейсу через cookie `lang`; локалізацію контенту Strapi не активовано.
+- Кешування публічних запитів, sitemap, robots, metadata та JSON-LD.
+
+## Примітки щодо безпеки
+
+- Операції створення/оновлення/видалення пісень потребують авторизації й перевірки власника.
+- Пісні без owner недоступні для зміни через API, доки власника не буде безпечно призначено.
+- `.env`, `.env.local`, `.tmp` і `uploads` мають бути виключені з Git.
+- `npm audit` у поточних залежностях повідомляє про вразливості; перевіряйте сумісні виправлення й не застосовуйте `--force` без окремого плану оновлення.
+
+## Деплой
+
+Кроки, параметри Render/Vercel та актуальні застереження безкоштовних планів описані у [DEPLOY.md](./DEPLOY.md).

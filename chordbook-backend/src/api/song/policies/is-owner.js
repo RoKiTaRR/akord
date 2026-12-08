@@ -16,7 +16,11 @@ module.exports = async (ctx, config, { strapi }) => {
     return ctx.notFound('Song not found');
   }
 
-  if (song.owner && song.owner.id !== user.id && user.role?.type !== 'admin') {
+  if (!song.owner) {
+    return ctx.forbidden('This song has no owner and cannot be changed through the API');
+  }
+
+  if (song.owner.id !== user.id) {
     return ctx.forbidden('You are not the owner');
   }
 

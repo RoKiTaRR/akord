@@ -1,12 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { authPost } from '../../../lib/authPost.server';
+import { errorResponse } from '../../../lib/apiError';
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
   try {
+    const body = await req.json();
     const created = await authPost('/api/songs', body, 'POST');
+    const song = created?.data?.data ?? created?.data;
+    revalidateTag('songs');
+    revalidatePath('/songs');
+    if (song?.id) {
+      revalidateTag(`song-${song.id}`);
+      revalidatePath(`/songs/${song.id}`);
+    }
     return NextResponse.json(created);
-  } catch (e:any) {
-    return NextResponse.json({ error: e.message }, { status: 401 });
+  } catch (error) {
+    return errorResponse(error);
   }
 }
