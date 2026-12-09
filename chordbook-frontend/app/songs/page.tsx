@@ -1,18 +1,19 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { getSongs } from '../../lib/api';
+import { loadSongCatalog } from '../../lib/api';
 import SongCard from '../../components/SongCard';
 import { getSiteUrl } from '../../lib/seo';
 import { getLanguage } from '../../lib/i18n.server';
 import { songCountKey, t } from '../../lib/i18n';
 import { SONG_KEYS } from '../../lib/songOptions';
+import { buildSongListParams, normalizeSearchTerm, normalizeSongKey } from '../../lib/songSearch';
 
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: { q?: string | string[] };
+  searchParams?: { q?: string | string[] };
 }): Promise<Metadata> {
-  const q = typeof searchParams.q === 'string' ? searchParams.q.trim() : '';
+  const q = normalizeSearchTerm(searchParams?.q);
   const language = await getLanguage();
   const title =
     language === 'uk'
@@ -46,29 +47,25 @@ export default async function SongsPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const language = await getLanguage();
-  const qValue = searchParams?.q;
-  const q = typeof qValue === 'string' ? qValue.trim() : '';
-  const selectedKey = typeof searchParams?.key === 'string' ? searchParams.key : '';
+  const q = normalizeSearchTerm(searchParams?.q);
+  const selectedKey = normalizeSongKey(searchParams?.key);
   const pageValue = Number(searchParams?.page ?? 1);
   const page = Number.isInteger(pageValue) && pageValue > 0 ? pageValue : 1;
   const pageSize = 12;
 
-  const params: Record<string, string | number> = {
-    'pagination[page]': page,
-    'pagination[pageSize]': pageSize,
-    sort: 'publishedAt:desc',
-  };
-  if (q) {
-    params['filters[$or][0][title][$containsi]'] = q;
-    params['filters[$or][1][artist][name][$containsi]'] = q;
-    params['filters[$or][2][genre][name][$containsi]'] = q;
-  }
-  if (selectedKey) {
-    params['filters[key][$eq]'] = selectedKey;
-  }
-  const { data, meta } = await getSongs(params);
+  const catalogResult = await loadSongCatalog(
+    buildSongListParams(q, selectedKey, page, pageSize)
+  );
+  const data = catalogResult.ok ? catalogResult.data : [];
+  const meta = catalogResult.ok ? catalogResult.meta : null;
   const total = meta?.pagination?.total ?? data.length;
   const pageCount = Math.max(meta?.pagination?.pageCount ?? 1, 1);
+  const pageHref = (nextPage: number) => {
+    const params = new URLSearchParams({ page: String(nextPage) });
+    if (q) params.set('q', q);
+    if (selectedKey) params.set('key', selectedKey);
+    return `/songs?${params.toString()}`;
+  };
   return (
     <section className="space-y-8">
       <header className="rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-6 py-7 shadow-sm dark:border-emerald-900/60 dark:from-emerald-950/50 dark:via-gray-900 dark:to-teal-950/40 sm:px-8">
@@ -120,7 +117,20 @@ export default async function SongsPage({
         </button>
       </form>
 
-      {data.length > 0 ? (
+      {!catalogResult.ok ? (
+        <div role="alert" className="rounded-2xl border border-amber-300/70 bg-amber-50 px-6 py-10 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
+          <h2 className="text-lg font-semibold">{t(language, 'catalogUnavailable')}</h2>
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+            {t(language, 'catalogUnavailableHint')}
+          </p>
+          <Link
+            href={pageHref(page)}
+            className="mt-4 inline-flex rounded-xl bg-gray-950 px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-gray-950"
+          >
+            {t(language, 'tryAgain')}
+          </Link>
+        </div>
+      ) : data.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {data.map((song: any) => (
             <SongCard key={song.id} song={song} language={language} />
@@ -129,14 +139,14 @@ export default async function SongsPage({
       ) : (
         <div className="rounded-2xl border border-dashed border-gray-300 px-6 py-12 text-center dark:border-gray-700">
           <h2 className="text-lg font-semibold">
-            {q ? t(language, 'noSongsFound') : t(language, 'noSongsYet')}
+            {q || selectedKey ? t(language, 'noSongsFound') : t(language, 'noSongsYet')}
           </h2>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {q
+            {q || selectedKey
               ? t(language, 'changeSearch')
               : t(language, 'addFirstSong')}
           </p>
-          {q && (
+          {(q || selectedKey) && (
             <Link
               className="mt-4 inline-flex text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
               href="/songs"
@@ -163,7 +173,7 @@ export default async function SongsPage({
                   ? 'pointer-events-none opacity-40'
                   : 'hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
-              href={`/songs?page=${page - 1}${q ? `&q=${encodeURIComponent(q)}` : ''}${selectedKey ? `&key=${encodeURIComponent(selectedKey)}` : ''}`}
+              href={pageHref(page - 1)}
             >
               {t(language, 'previous')}
             </Link>
@@ -174,7 +184,7 @@ export default async function SongsPage({
                   ? 'pointer-events-none opacity-40'
                   : 'hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
-              href={`/songs?page=${page + 1}${q ? `&q=${encodeURIComponent(q)}` : ''}${selectedKey ? `&key=${encodeURIComponent(selectedKey)}` : ''}`}
+              href={pageHref(page + 1)}
             >
               {t(language, 'next')}
             </Link>

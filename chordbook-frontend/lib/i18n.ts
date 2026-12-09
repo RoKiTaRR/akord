@@ -120,6 +120,9 @@ const translations = {
     unknownChord: 'Аплікатури для цього акорду ще немає.',
     classicFormatHint: 'Можна також вставити акорди окремим рядком над текстом.',
     copyFailed: 'Не вдалося скопіювати. Перевірте дозволи браузера.',
+    catalogUnavailable: 'Каталог тимчасово недоступний',
+    catalogUnavailableHint: 'Не вдалося отримати пісні з сервера. Перевірте з’єднання і спробуйте ще раз.',
+    tryAgain: 'Спробувати ще раз',
   },
   en: {
     siteDescription: 'A collection of songs with chords',
@@ -240,6 +243,9 @@ const translations = {
     unknownChord: 'No fingering diagram for this chord yet.',
     classicFormatHint: 'You can also paste chord names on a line above the lyrics.',
     copyFailed: 'Could not copy. Check your browser permissions.',
+    catalogUnavailable: 'Catalogue temporarily unavailable',
+    catalogUnavailableHint: 'Songs could not be loaded from the server. Check the connection and try again.',
+    tryAgain: 'Try again',
   },
 } as const;
 
