@@ -18,7 +18,8 @@ export default function ChordBadge({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
+        aria-label={chord}
+        className="inline-flex items-center rounded-md border border-transparent px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-800 transition hover:border-emerald-200 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 dark:text-emerald-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/60"
       >
         {chord}
       </button>

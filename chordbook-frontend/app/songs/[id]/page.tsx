@@ -133,7 +133,14 @@ export default async function SongDetail({ params }: { params: { id: string } })
           </div>
         </div>
 
-        <SongPlayer lyrics={s?.lyricsMd} chords={chords} musicalKey={s?.key} language={language} />
+        <SongPlayer
+          songId={params.id}
+          lyrics={s?.lyricsMd}
+          chords={chords}
+          musicalKey={s?.key}
+          tempo={s?.bpm}
+          language={language}
+        />
       </article>
     </>
   );

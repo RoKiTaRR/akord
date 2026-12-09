@@ -1,21 +1,26 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import LyricsContent from './LyricsContent';
 import { t, type Language } from '../lib/i18n';
 import { transposeChord, transposeText } from '../lib/transpose';
 import { getSongKeyLabel } from '../lib/songOptions';
 import ChordBadge from './ChordBadge';
+import { getMetronomeFrequency, getMetronomeInterval } from '../lib/metronome';
 
 export default function SongPlayer({
+  songId,
   lyrics,
   chords = [],
   musicalKey,
+  tempo,
   language,
 }: {
+  songId: string | number;
   lyrics?: string | null;
   chords?: string[];
   musicalKey?: string | null;
+  tempo?: number | null;
   language: Language;
 }) {
   const [semitones, setSemitones] = useState(0);
@@ -26,6 +31,12 @@ export default function SongPlayer({
   const [focus, setFocus] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const [metronomeOn, setMetronomeOn] = useState(false);
+  const [metronomeError, setMetronomeError] = useState(false);
+  const [activeBeat, setActiveBeat] = useState(-1);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const focusContainerRef = useRef<HTMLDivElement>(null);
+  const bpm = Number.isFinite(tempo) && Number(tempo) > 0 ? Number(tempo) : 96;
   const baseKey = getSongKeyLabel(musicalKey || 'C');
   const baseMinor = baseKey.endsWith('m');
   const concertKey =
@@ -46,12 +57,19 @@ export default function SongPlayer({
     let previousTime = 0;
     const scroll = (time: number) => {
       if (previousTime) {
-        window.scrollBy(0, (scrollSpeed * (time - previousTime)) / 1000);
+        const distance = (scrollSpeed * (time - previousTime)) / 1000;
+        if (focus && focusContainerRef.current) {
+          focusContainerRef.current.scrollBy(0, distance);
+        } else {
+          window.scrollBy(0, distance);
+        }
       }
       previousTime = time;
 
-      const atBottom =
-        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      const atBottom = focus && focusContainerRef.current
+        ? focusContainerRef.current.scrollTop + focusContainerRef.current.clientHeight >=
+          focusContainerRef.current.scrollHeight - 1
+        : window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
       if (atBottom) {
         setAutoScroll(false);
         return;
@@ -62,10 +80,97 @@ export default function SongPlayer({
 
     frame = window.requestAnimationFrame(scroll);
     return () => window.cancelAnimationFrame(frame);
-  }, [autoScroll, scrollSpeed]);
+  }, [autoScroll, focus, scrollSpeed]);
+
+  useEffect(() => {
+    if (!metronomeOn) return;
+    const context = audioContextRef.current;
+    if (!context || context.state === 'closed') return;
+
+    let beat = 0;
+    const tick = () => {
+      if (context.state === 'closed') return;
+
+      const now = context.currentTime;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(getMetronomeFrequency(beat), now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(beat === 0 ? 0.3 : 0.18, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.09);
+      setActiveBeat(beat);
+      beat = (beat + 1) % 4;
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, getMetronomeInterval(bpm));
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [bpm, metronomeOn]);
+
+  useEffect(() => {
+    setMetronomeOn(false);
+    setAutoScroll(false);
+    setFocus(false);
+    setSemitones(0);
+    setCapo(0);
+    setActiveBeat(-1);
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== 'closed') void context.close();
+  }, [songId]);
+
+  useEffect(() => () => {
+    const context = audioContextRef.current;
+    if (context && context.state !== 'closed') void context.close();
+  }, []);
+
+  function toggleMetronome() {
+    if (metronomeOn) {
+      setMetronomeOn(false);
+      setActiveBeat(-1);
+      const context = audioContextRef.current;
+      audioContextRef.current = null;
+      if (context && context.state !== 'closed') void context.close();
+      return;
+    }
+
+    if (typeof window.AudioContext === 'undefined') {
+      setMetronomeError(true);
+      return;
+    }
+
+    let context: AudioContext;
+    try {
+      context = new window.AudioContext();
+    } catch {
+      setMetronomeError(true);
+      return;
+    }
+
+    audioContextRef.current = context;
+    setMetronomeError(false);
+    setMetronomeOn(true);
+    void context.resume().catch(() => {
+      if (audioContextRef.current !== context) return;
+      audioContextRef.current = null;
+      setMetronomeOn(false);
+      setMetronomeError(true);
+      if (context.state !== 'closed') void context.close();
+    });
+  }
 
   return (
-    <div className={focus ? 'fixed inset-0 z-50 overflow-y-auto bg-[#fafaf9] px-4 pb-24 pt-4 dark:bg-[#0b0c0e]' : 'space-y-4'}>
+    <div
+      ref={focusContainerRef}
+      className={focus ? 'fixed inset-0 z-50 overflow-y-auto bg-[#fafaf9] px-4 pb-24 pt-4 dark:bg-[#0b0c0e]' : 'space-y-5'}
+    >
       {focus && (
         <div className="mx-auto flex max-w-3xl items-center justify-between px-2">
           <span className="text-sm font-semibold">ChordBook · {concertKey}</span>
@@ -111,17 +216,17 @@ export default function SongPlayer({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="hidden items-center gap-2 text-xs sm:flex">
+          <label className="flex items-center gap-2 text-xs">
             <span>{fontSize}px</span>
-          <input
-            type="range"
-            min="14"
-            max="30"
-            value={fontSize}
-            onChange={(event) => setFontSize(Number(event.target.value))}
-            aria-label={t(language, 'fontSize')}
+            <input
+              type="range"
+              min="14"
+              max="30"
+              value={fontSize}
+              onChange={(event) => setFontSize(Number(event.target.value))}
+              aria-label={t(language, 'fontSize')}
               className="w-20 accent-emerald-600"
-          />
+            />
           </label>
           <label className="flex items-center gap-2 text-xs">
             <span>{t(language, 'autoScrollSpeed')}</span>
@@ -139,6 +244,26 @@ export default function SongPlayer({
           </label>
           <button type="button" onClick={() => setAutoScroll((value) => !value)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${autoScroll ? 'bg-emerald-600 text-white' : 'bg-gray-100 dark:bg-white/[0.08]'}`}>
             {autoScroll ? t(language, 'pauseScroll') : t(language, 'startScroll')}
+          </button>
+          <button
+            type="button"
+            onClick={toggleMetronome}
+            aria-pressed={metronomeOn}
+            aria-label={t(language, metronomeOn ? 'stopMetronome' : 'startMetronome')}
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${metronomeOn ? 'bg-emerald-600 text-white' : 'bg-gray-100 hover:bg-gray-200 dark:bg-white/[0.08] dark:hover:bg-white/[0.12]'}`}
+          >
+            <span aria-hidden="true">♩</span>
+            <span>{t(language, 'metronome')} · {bpm}</span>
+            {metronomeOn && (
+              <span className="flex gap-0.5" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, beat) => (
+                  <span
+                    key={beat}
+                    className={`h-1.5 w-1.5 rounded-full ${activeBeat === beat ? 'bg-white' : 'bg-white/35'}`}
+                  />
+                ))}
+              </span>
+            )}
           </button>
           <button type="button" onClick={async () => {
             setCopyError(false);
@@ -158,10 +283,19 @@ export default function SongPlayer({
         </div>
       </div>
       {copyError && <p role="status" className="mx-auto max-w-4xl text-right text-xs text-red-600">{t(language, 'copyFailed')}</p>}
+      {metronomeError && <p role="status" className="mx-auto max-w-4xl text-right text-xs text-amber-700 dark:text-amber-300">{t(language, 'metronomeUnavailable')}</p>}
 
       {displayedChords.length > 0 && (
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-1 border-b border-gray-200/70 px-2 pb-3 dark:border-white/[0.08]">
-          {displayedChords.map((chord) => <ChordBadge key={chord} chord={chord} language={language} />)}
+        <div className="mx-auto max-w-4xl rounded-2xl border border-gray-200/80 bg-white/70 px-4 py-3 dark:border-white/[0.08] dark:bg-gray-900/70">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
+              {t(language, 'songChordLibrary')}
+            </h2>
+            <span className="text-xs text-gray-400">{displayedChords.length}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+            {displayedChords.map((chord) => <ChordBadge key={chord} chord={chord} language={language} />)}
+          </div>
         </div>
       )}
 

@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import DeleteSongButton from '../../components/DeleteSongButton';
 import SongPublicationButton from '../../components/SongPublicationButton';
+import ChordBadge from '../../components/ChordBadge';
 import { authFetch } from '../../lib/authFetch.server';
 import { ApiError } from '../../lib/apiError';
 import { getLanguage } from '../../lib/i18n.server';
 import { getSongKeyLabel } from '../../lib/songOptions';
 import { t } from '../../lib/i18n';
+import { extractSongChords } from '../../lib/chordLyrics';
 
 export default async function MySongsPage() {
   const language = await getLanguage();
@@ -39,17 +41,19 @@ export default async function MySongsPage() {
           <p className="text-gray-500">{t(language, 'noSongsYet')}</p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 md:grid-cols-2">
           {songs.map((song: {
             id?: number | string;
             documentId?: string;
             title?: string;
+            lyricsMd?: string | null;
             key?: string;
             bpm?: number;
             publishedAt?: string | null;
             attributes?: {
               id?: number | string;
               title?: string;
+              lyricsMd?: string | null;
               key?: string;
               bpm?: number;
               publishedAt?: string | null;
@@ -66,35 +70,49 @@ export default async function MySongsPage() {
               key ? `${t(language, 'key')}: ${getSongKeyLabel(key)}` : '',
               bpm ? `${bpm} ${t(language, 'bpm')}` : '',
             ].filter(Boolean);
+            const chords = extractSongChords(song.lyricsMd ?? song.attributes?.lyricsMd)
+              .map(({ chord }) => chord)
+              .slice(0, 5);
 
             return (
               <li
                 key={id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white/70 p-4 dark:border-gray-800 dark:bg-gray-900/70"
+                className="flex min-h-44 min-w-0 flex-col rounded-2xl border border-gray-200 bg-white/75 p-4 shadow-sm transition hover:shadow-md dark:border-gray-800 dark:bg-gray-900/75"
               >
-                <div>
+                <div className="min-w-0">
                   <Link
-                    className="font-semibold hover:underline"
+                    className="line-clamp-2 text-base font-semibold tracking-tight hover:text-emerald-700 hover:underline dark:hover:text-emerald-300"
                     href={isPublished ? `/songs/${id}` : `/editor/${id}`}
                   >
                     {title}
                   </Link>
-                  <p className="mt-1 text-sm text-gray-500">
-                    <span className={isPublished ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                      isPublished
+                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                        : 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                    }`}>
                       {t(language, isPublished ? 'published' : 'draft')}
                     </span>
-                    {details.length > 0 && ` · ${details.join(' · ')}`}
-                  </p>
+                    {details.map((detail) => (
+                      <span key={detail} className="rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-600 dark:bg-white/[0.06] dark:text-gray-300">
+                        {detail}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Link className="rounded-lg border px-3 py-2 text-sm" href={`/editor/${id}`}>
+                {chords.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1 rounded-xl bg-gray-50/80 px-2 py-1.5 dark:bg-white/[0.035]">
+                    {chords.map((chord) => (
+                      <ChordBadge key={chord} chord={chord} language={language} />
+                    ))}
+                  </div>
+                )}
+                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 dark:border-white/[0.06]">
+                  <Link className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.06]" href={`/editor/${id}`}>
                     {t(language, 'edit')}
                   </Link>
-                  <SongPublicationButton
-                    songId={id}
-                    published={isPublished}
-                    language={language}
-                  />
+                  <SongPublicationButton songId={id} published={isPublished} language={language} />
                   <DeleteSongButton songId={String(id)} language={language} />
                 </div>
               </li>

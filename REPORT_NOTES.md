@@ -328,3 +328,11 @@
 - **Після:** вхідні поля перевіряються/санітизуються, після чого owner примусово задається з JWT, перевіряється у збереженому записі; у разі помилки запис видаляється й API повертає помилку. `/api/my/songs` шукає за `owner.id` у `publicationState: 'preview'`; owner-only endpoint керує `publishedAt`. `decorateLyrics(markdown, language)` локалізує англійські/українські теги та зберігає номер секції.
 - **Як перевірити:** `npm test` у backend; frontend `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; backend `npm run build` та `node --check` змінених JS-файлів. Перевірити створення пісні, її наявність у `/my-songs`, перемикання draft/published та заголовки у preview/player при обох мовах.
 - **Скріншот:** створена пісня в `/my-songs` зі статусом і діями; draft прихований з каталогу; секції пісні українською та англійською.
+
+### Покращення навігації, каталогу та плеєра
+- **Проблема:** мобільної навігації не було, а меню не мало керованого закриття за маршрутом і Escape; картки каталогу й власних пісень не виділяли ключові дані; у плеєрі бракувало метронома та окремого списку акордів.
+- **Файли:** `chordbook-frontend/components/HeaderMenus.tsx`, `components/Toolbar.tsx`, `components/SongCard.tsx`, `components/ChordBadge.tsx`, `components/SongPlayer.tsx`, `app/my-songs/page.tsx`, `app/songs/[id]/page.tsx`, `lib/i18n.ts`, `lib/metronome.ts`, `lib/metronome.test.ts`.
+- **До:** меню профілю було статичним `<details>`, `SongPlayer` не отримував BPM/ID пісні й показував акорди без окремої панелі.
+- **Після:** мобільне й профільне меню закриваються за кліком, зміною маршруту та Escape; картки показують тональність, BPM, статус і акорди; плеєр має BPM-метроном з акцентом першої долі, список акордів із діаграмами та керування шрифтом/прокруткою у мобільному вигляді. Таймер і AudioContext очищуються при вимкненні, зміні пісні й unmount.
+- **Як перевірити:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` у `chordbook-frontend`; відкрити `/songs`, перевірити мобільне меню та Escape, відкрити пісню з BPM і перевірити метроном, діаграми, транспонування, capo й focus mode.
+- **Скріншот:** мобільне меню у відкритому стані; картки каталогу та `/my-songs`; панель акордів і керування метрономом у плеєрі.
