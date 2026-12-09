@@ -44,13 +44,27 @@ module.exports = factories.createCoreController('api::song.song', ({ strapi }) =
     }
 
     const data = await strapi.entityService.findMany('api::song.song', {
-      filters: { owner: user.id },
+      publicationState: 'preview',
+      filters: { owner: { id: { $eq: user.id } } },
       populate: {
         artist: true,
         genre: true,
         album: true,
       },
       sort: { createdAt: 'desc' },
+    });
+
+    ctx.body = { data };
+  },
+
+  async setPublication(ctx) {
+    const published = ctx.request.body?.data?.published;
+    if (typeof published !== 'boolean') {
+      return ctx.badRequest('The published field must be a boolean');
+    }
+
+    const data = await strapi.entityService.update('api::song.song', ctx.params.id, {
+      data: { publishedAt: published ? new Date().toISOString() : null },
     });
 
     ctx.body = { data };

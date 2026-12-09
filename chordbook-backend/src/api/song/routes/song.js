@@ -36,5 +36,13 @@ module.exports = {
         policies: ['api::song.is-owner'],
       },
     },
+    {
+      method: 'PUT',
+      path: '/songs/:id/publication',
+      handler: 'song.setPublication',
+      config: {
+        policies: ['api::song.is-owner'],
+      },
+    },
   ],
 };

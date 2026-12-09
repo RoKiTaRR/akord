@@ -39,4 +39,19 @@ describe('lyrics sanitization', () => {
     expect(html).toContain('<span class="chord-token">C</span>');
     expect(html).not.toContain('class="evil');
   });
+
+  it('renders section tags as headings instead of literal bracket labels', () => {
+    const markdown = React.createElement(
+      ReactMarkdown,
+      {
+        rehypePlugins: [rehypeRaw, [rehypeSanitize, lyricsSanitizeSchema]],
+      },
+      decorateLyrics('[Verse 1]\n[Am]Verse text\n[Приспів]')
+    );
+    const html = renderToStaticMarkup(markdown);
+
+    expect(html).toContain('<h1>Verse 1</h1>');
+    expect(html).toContain('<h1>Приспів</h1>');
+    expect(html).not.toContain('[Verse 1]');
+  });
 });

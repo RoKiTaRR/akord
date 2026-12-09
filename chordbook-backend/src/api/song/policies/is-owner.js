@@ -20,7 +20,7 @@ module.exports = async (ctx, config, { strapi }) => {
     return ctx.forbidden('This song has no owner and cannot be changed through the API');
   }
 
-  if (song.owner.id !== user.id) {
+  if (String(song.owner.id) !== String(user.id)) {
     return ctx.forbidden('You are not the owner');
   }
 

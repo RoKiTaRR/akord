@@ -41,7 +41,7 @@ module.exports = {
       };
     };
 
-    ['create', 'update', 'delete', 'me'].forEach((action) =>
+    ['create', 'update', 'delete', 'me', 'setPublication'].forEach((action) =>
       allow('api::song', 'song', action)
     );
 

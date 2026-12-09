@@ -40,4 +40,20 @@ describe('transposeText', () => {
       '<span class="chord-placement"><span class="chord-token">Am</span><span class="chord-syllable">Hello</span></span>'
     );
   });
+
+  it('formats supported English and Ukrainian section tags as Markdown headings', () => {
+    const decorated = decorateLyrics(
+      '[Verse 1]\r\n[Am]Verse text\r\n[Chorus]\n[Bridge]\n[Intro]\n[Outro]\n[Куплет 2]\n[Приспів]\n[Unknown]'
+    );
+
+    expect(decorated).toContain('# Verse 1');
+    expect(decorated).toContain('# Chorus');
+    expect(decorated).toContain('# Bridge');
+    expect(decorated).toContain('# Intro');
+    expect(decorated).toContain('# Outro');
+    expect(decorated).toContain('# Куплет 2');
+    expect(decorated).toContain('# Приспів');
+    expect(decorated).not.toContain('[Verse 1]');
+    expect(decorated).toContain('[Unknown]');
+  });
 });

@@ -5,6 +5,7 @@ const QUALITY_PATTERN = '(?:maj7|maj|min7|min|m7|m|dim|aug|sus2|sus4|add9|7|6)?'
 const CHORD_PATTERN = `${NOTE_PATTERN}${QUALITY_PATTERN}(?:/${NOTE_PATTERN})?`;
 const CHORD_TOKEN = new RegExp(`^${CHORD_PATTERN}$`);
 const CHORD_IN_TEXT = new RegExp(`(^|[\\s(])(${CHORD_PATTERN})(?=$|[\\s),.:;])`, 'g');
+const SECTION_LABEL = /^(?:Verse|Chorus|Bridge|Intro|Outro|Куплет|Приспів)(?:\s+\d+)?$/i;
 
 export function isChordToken(token: string): boolean {
   return CHORD_TOKEN.test(token);
@@ -56,6 +57,10 @@ export function decorateLyrics(markdown?: string | null): string {
 
   return markdown
     .replace(/\\n/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .replace(/^[ \t]*\[([^\]\r\n]+)\][ \t]*$/gm, (line, label: string) =>
+      SECTION_LABEL.test(label.trim()) ? `# ${label.trim()}` : line
+    )
     .replace(/\[([^\]]+)\]/g, (match, chord: string) =>
       isChordToken(chord) ? `<span class="chord-token">${chord}</span>` : match
     )
