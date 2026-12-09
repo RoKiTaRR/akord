@@ -55,7 +55,7 @@ export default function LyricsContent({
           ),
           }}
         >
-          {decorateLyrics(markdown)}
+          {decorateLyrics(markdown, language)}
         </ReactMarkdown>
       </div>
       <ChordDiagram chord={selectedChord} language={language} onClose={() => setSelectedChord(null)} />

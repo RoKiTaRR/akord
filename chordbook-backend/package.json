@@ -7,6 +7,7 @@
     "develop": "strapi develop",
     "build": "strapi build",
     "start": "strapi start",
+    "test": "node --test",
     "seed": "node ./scripts/seed.js",
     "seed:library": "node ./scripts/seed-library.js",
     "replace-songs": "node ./scripts/replace-songs.js"

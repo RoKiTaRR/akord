@@ -6,7 +6,7 @@ module.exports = {
       event.state?.auth?.credentials?.id ??
       event.state?.user?.id;
 
-    if (ownerId) {
+    if (ownerId && !event.params.data.owner) {
       event.params.data.owner = ownerId;
     }
   },

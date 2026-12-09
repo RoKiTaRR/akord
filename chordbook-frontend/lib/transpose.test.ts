@@ -43,7 +43,8 @@ describe('transposeText', () => {
 
   it('formats supported English and Ukrainian section tags as Markdown headings', () => {
     const decorated = decorateLyrics(
-      '[Verse 1]\r\n[Am]Verse text\r\n[Chorus]\n[Bridge]\n[Intro]\n[Outro]\n[Куплет 2]\n[Приспів]\n[Unknown]'
+      '[Verse 1]\r\n[Am]Verse text\r\n[Chorus]\n[Bridge]\n[Intro]\n[Outro]\n[Куплет 2]\n[Приспів]\n[Unknown]',
+      'en'
     );
 
     expect(decorated).toContain('# Verse 1');
@@ -51,9 +52,27 @@ describe('transposeText', () => {
     expect(decorated).toContain('# Bridge');
     expect(decorated).toContain('# Intro');
     expect(decorated).toContain('# Outro');
-    expect(decorated).toContain('# Куплет 2');
-    expect(decorated).toContain('# Приспів');
+    expect(decorated).toContain('# Verse 2');
+    expect(decorated).toContain('# Chorus');
     expect(decorated).not.toContain('[Verse 1]');
     expect(decorated).toContain('[Unknown]');
+  });
+
+  it('localizes English and Ukrainian section tags according to the active language', () => {
+    const sectionTags = '[Verse 2]\n[Chorus]\n[Бридж]\n[Intro]\n[Outro]\n[Куплет 3]\n[Приспів]\n[Вступ]\n[Фінал]';
+    const ukrainian = decorateLyrics(sectionTags, 'uk');
+    const english = decorateLyrics(sectionTags, 'en');
+
+    expect(ukrainian).toContain('# Куплет 2');
+    expect(ukrainian).toContain('# Приспів');
+    expect(ukrainian).toContain('# Бридж');
+    expect(ukrainian).toContain('# Вступ');
+    expect(ukrainian).toContain('# Фінал');
+    expect(english).toContain('# Verse 2');
+    expect(english).toContain('# Chorus');
+    expect(english).toContain('# Bridge');
+    expect(english).toContain('# Intro');
+    expect(english).toContain('# Outro');
+    expect(english).toContain('# Verse 3');
   });
 });
