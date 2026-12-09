@@ -34,4 +34,10 @@ describe('transposeText', () => {
   it('transposes ChordPro tokens without changing lyric text', () => {
     expect(transposeText('[Am]Hello [C]world', 2)).toBe('[Bm]Hello [D]world');
   });
+
+  it('places ChordPro chord labels over the following lyric syllable', () => {
+    expect(decorateLyrics('[Am]Hello [C]world')).toContain(
+      '<span class="chord-placement"><span class="chord-token">Am</span><span class="chord-syllable">Hello</span></span>'
+    );
+  });
 });

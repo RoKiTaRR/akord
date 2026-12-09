@@ -5,6 +5,7 @@ import SongCard from '../../components/SongCard';
 import { getSiteUrl } from '../../lib/seo';
 import { getLanguage } from '../../lib/i18n.server';
 import { songCountKey, t } from '../../lib/i18n';
+import { SONG_KEYS } from '../../lib/songOptions';
 
 export async function generateMetadata({
   searchParams,
@@ -47,6 +48,7 @@ export default async function SongsPage({
   const language = await getLanguage();
   const qValue = searchParams?.q;
   const q = typeof qValue === 'string' ? qValue.trim() : '';
+  const selectedKey = typeof searchParams?.key === 'string' ? searchParams.key : '';
   const pageValue = Number(searchParams?.page ?? 1);
   const page = Number.isInteger(pageValue) && pageValue > 0 ? pageValue : 1;
   const pageSize = 12;
@@ -57,7 +59,12 @@ export default async function SongsPage({
     sort: 'publishedAt:desc',
   };
   if (q) {
-    params['filters[title][$containsi]'] = q;
+    params['filters[$or][0][title][$containsi]'] = q;
+    params['filters[$or][1][artist][name][$containsi]'] = q;
+    params['filters[$or][2][genre][name][$containsi]'] = q;
+  }
+  if (selectedKey) {
+    params['filters[key][$eq]'] = selectedKey;
   }
   const { data, meta } = await getSongs(params);
   const total = meta?.pagination?.total ?? data.length;
@@ -89,7 +96,7 @@ export default async function SongsPage({
 
       <form
         role="search"
-        className="flex flex-col gap-3 sm:flex-row"
+        className="grid gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/[0.04] sm:grid-cols-[1fr_auto_auto] dark:bg-gray-900 dark:ring-white/[0.06]"
         action="/songs"
       >
         <label className="sr-only" htmlFor="song-search">
@@ -101,9 +108,14 @@ export default async function SongsPage({
           name="q"
           defaultValue={q}
           placeholder={t(language, 'searchPlaceholder')}
-          className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-gray-700 dark:bg-gray-900 dark:focus:ring-emerald-900"
+          className="min-w-0 rounded-xl border-0 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:ring-2 focus:ring-emerald-500/30 dark:bg-white/[0.04]"
         />
-        <button className="rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 dark:focus:ring-offset-gray-950">
+        <label className="sr-only" htmlFor="song-key-filter">{t(language, 'filterKey')}</label>
+        <select id="song-key-filter" name="key" defaultValue={selectedKey} className="rounded-xl border-0 bg-gray-50 px-3 py-3 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-emerald-500/30 dark:bg-white/[0.04] dark:text-gray-200">
+          <option value="">{t(language, 'allKeys')}</option>
+          {SONG_KEYS.map((songKey) => <option key={songKey.value} value={songKey.value}>{songKey.label}</option>)}
+        </select>
+        <button className="rounded-xl bg-gray-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200">
           {t(language, 'searchButton')}
         </button>
       </form>
@@ -151,7 +163,7 @@ export default async function SongsPage({
                   ? 'pointer-events-none opacity-40'
                   : 'hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
-              href={`/songs?page=${page - 1}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
+              href={`/songs?page=${page - 1}${q ? `&q=${encodeURIComponent(q)}` : ''}${selectedKey ? `&key=${encodeURIComponent(selectedKey)}` : ''}`}
             >
               {t(language, 'previous')}
             </Link>
@@ -162,7 +174,7 @@ export default async function SongsPage({
                   ? 'pointer-events-none opacity-40'
                   : 'hover:bg-gray-100 dark:hover:bg-gray-800'
               }`}
-              href={`/songs?page=${page + 1}${q ? `&q=${encodeURIComponent(q)}` : ''}`}
+              href={`/songs?page=${page + 1}${q ? `&q=${encodeURIComponent(q)}` : ''}${selectedKey ? `&key=${encodeURIComponent(selectedKey)}` : ''}`}
             >
               {t(language, 'next')}
             </Link>

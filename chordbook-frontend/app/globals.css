@@ -2,25 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light dark; }
-body { @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100; }
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+body { @apply bg-[#fafaf9] text-gray-900 antialiased dark:bg-[#0b0c0e] dark:text-gray-100; }
 .container { @apply mx-auto max-w-5xl px-4; }
 
 .lyrics-markdown .chord-token {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.45rem;
-  margin: 0 0.15rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  background: rgba(16, 185, 129, 0.12);
-  color: #059669;
+  display: inline;
+  padding: 0;
+  margin: 0 0.16rem 0 0;
+  border: 0;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: #047857;
   font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  font-size: 0.85em;
+  font-size: 0.76em;
+  font-weight: 700;
+  line-height: inherit;
+  vertical-align: baseline;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(5, 150, 105, 0.25);
+  text-underline-offset: 0.2rem;
+}
+
+.lyrics-markdown .chord-placement {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-right: 0.14em;
+  vertical-align: baseline;
+  line-height: 1.2;
+}
+
+.lyrics-markdown .chord-placement .chord-token {
+  margin: 0 0 0.08em;
+  line-height: 1;
+}
+
+.lyrics-markdown .chord-syllable {
+  display: inline;
+  white-space: pre;
 }
 
 .dark .lyrics-markdown .chord-token {
-  background: rgba(16, 185, 129, 0.18);
   color: #6ee7b7;
-  border-color: rgba(110, 231, 183, 0.4);
+  text-decoration-color: rgba(110, 231, 183, 0.3);
+}
+
+.lyrics-markdown .chord-token:hover,
+.lyrics-markdown .chord-token:focus-visible {
+  color: #047857;
+  outline: 2px solid rgba(16, 185, 129, 0.5);
+  outline-offset: 2px;
+}
+
+.dark .lyrics-markdown .chord-token:hover,
+.dark .lyrics-markdown .chord-token:focus-visible {
+  color: #a7f3d0;
+}
+
+.lyrics-markdown p {
+  margin-block: 0.85rem;
+  line-height: 1.85;
 }

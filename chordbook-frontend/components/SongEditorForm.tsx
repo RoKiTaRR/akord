@@ -54,6 +54,20 @@ export default function SongEditorForm({
     });
   }
 
+  function insertSection(section: 'Verse' | 'Chorus' | 'Bridge') {
+    const textarea = lyricsRef.current;
+    const start = textarea?.selectionStart ?? lyricsMd.length;
+    const end = textarea?.selectionEnd ?? lyricsMd.length;
+    const prefix = start > 0 && !lyricsMd.slice(0, start).endsWith('\n') ? '\n' : '';
+    const insertion = `${prefix}[${section}]\n`;
+    setLyrics((current) => current.slice(0, start) + insertion + current.slice(end));
+    requestAnimationFrame(() => {
+      textarea?.focus();
+      const cursor = start + insertion.length;
+      textarea?.setSelectionRange(cursor, cursor);
+    });
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -158,9 +172,25 @@ export default function SongEditorForm({
               ref={lyricsRef}
               value={lyricsMd}
               onChange={(event) => setLyrics(event.target.value)}
-              placeholder={t(language, 'chordProPlaceholder')}
+              placeholder={`${t(language, 'chordProPlaceholder')}\n\n[Verse]\n[Am]Type lyrics here`}
               className="h-80 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 font-mono text-sm dark:border-gray-700 dark:bg-gray-950"
             />
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-500">{t(language, 'sectionTemplates')}</p>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  ['Verse', 'insertVerse'],
+                  ['Chorus', 'insertChorus'],
+                  ['Bridge', 'insertBridge'],
+                ] as const).map(([section, label]) => (
+                  <button key={section} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => insertSection(section)} className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-medium hover:bg-gray-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1]">
+                    + {t(language, label)}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500">{t(language, 'classicFormatHint')}</p>
+            </div>
 
             <div className="space-y-2">
               <p className="text-sm font-medium">{t(language, 'quickChords')}</p>
@@ -183,7 +213,7 @@ export default function SongEditorForm({
           <section className="min-h-80 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
             <h2 className="mb-3 text-sm font-semibold">{t(language, 'livePreview')}</h2>
             {lyricsMd.trim() ? (
-              <LyricsContent markdown={lyricsMd} />
+              <LyricsContent markdown={lyricsMd} language={language} />
             ) : (
               <p className="text-sm text-gray-500">{t(language, 'previewEmpty')}</p>
             )}

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getSong } from '@/lib/api';
-import ChordBadge from '@/components/ChordBadge';
 import SongPlayer from '@/components/SongPlayer';
 import { getSiteUrl, serializeJsonLd, stripMarkdown } from '@/lib/seo';
 import { getLanguage } from '@/lib/i18n.server';
@@ -132,16 +131,9 @@ export default async function SongDetail({ params }: { params: { id: string } })
               )}
             </div>
           </div>
-          {chords.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {chords.map((chord: string, idx: number) => (
-                <ChordBadge key={`${chord}-${idx}`} chord={chord} />
-              ))}
-            </div>
-          )}
         </div>
 
-        <SongPlayer lyrics={s?.lyricsMd} language={language} />
+        <SongPlayer lyrics={s?.lyricsMd} chords={chords} musicalKey={s?.key} language={language} />
       </article>
     </>
   );

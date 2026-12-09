@@ -5,8 +5,24 @@ import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import { describe, expect, it } from 'vitest';
 import { lyricsSanitizeSchema } from './lyrics';
+import { decorateLyrics } from './transpose';
 
 describe('lyrics sanitization', () => {
+  it('keeps only the approved ChordPro placement classes', () => {
+    const markdown = React.createElement(
+      ReactMarkdown,
+      {
+        rehypePlugins: [rehypeRaw, [rehypeSanitize, lyricsSanitizeSchema]],
+      },
+      decorateLyrics('[Am]Hello')
+    );
+    const html = renderToStaticMarkup(markdown);
+
+    expect(html).toContain('class="chord-placement"');
+    expect(html).toContain('class="chord-token"');
+    expect(html).toContain('class="chord-syllable"');
+  });
+
   it('removes unsafe elements, attributes, and protocols but keeps chord tokens', () => {
     const payload =
       '<script>alert(1)</script><iframe src="javascript:alert(2)"></iframe>' +

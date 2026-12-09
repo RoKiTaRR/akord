@@ -60,6 +60,10 @@ export function decorateLyrics(markdown?: string | null): string {
       isChordToken(chord) ? `<span class="chord-token">${chord}</span>` : match
     )
     .replace(
+      /<span class="chord-token">([^<]+)<\/span>(\S+)/g,
+      '<span class="chord-placement"><span class="chord-token">$1</span><span class="chord-syllable">$2</span></span>'
+    )
+    .replace(
     CHORD_IN_TEXT,
     (match, prefix: string, chord: string) =>
       isChordToken(chord) ? `${prefix}<span class="chord-token">${chord}</span>` : match

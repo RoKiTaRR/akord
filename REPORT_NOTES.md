@@ -286,3 +286,29 @@
 - **Після:** редагування/видалення видно лише власнику, серверний edit-loader знаходить запис у `/api/my/songs`, додано канонічний маршрут `/my-songs` і сумісний redirect `/me`; robots закриває обидва приватні шляхи. Strapi enum тепер містить мажорні та мінорні ключі, включно з Am.
 - **Як перевірити:** під користувачем B відкрити `/editor/<id>` пісні користувача A — має бути 404; прямий update/delete має отримати 403 від backend. Перезапустити Strapi після зміни schema та перевірити створення пісні в Am.
 - **Скріншот:** відсутня кнопка редагування для чужої пісні; вибір Am у редакторі.
+
+## ChordBook 2.0 — каталог, гітарний плеєр та імпорт
+
+### Навігація і каталог
+- **Проблема:** шапка мала забагато постійно видимих контролів; каталог не фільтрував за тональністю та виконавцем/жанром, а картки показували акорди як неінтерактивні chips.
+- **Файли:** `chordbook-frontend/components/Toolbar.tsx`, `components/SongCard.tsx`, `components/ChordBadge.tsx`, `components/ChordDiagram.tsx`, `app/profile/page.tsx`, `app/songs/page.tsx`, `app/globals.css`, `lib/i18n.ts`
+- **До:** одна лінія навігації, теми/мови та logout; пошук лише за назвою; жорсткі рамки і великі pill акорди.
+- **Після:** адаптивна шапка з пошуком, основною дією і dropdown профілю; тема/мова/logout у dropdown; профіль має власну сторінку. Каталог шукає за назвою/виконавцем/жанром, має фільтр key і інтерактивні акорди. Оновлено тон/відступи/картки й компактний рендер акордів.
+- **Як перевірити:** у desktop/mobile переглянути меню гостя та користувача, відкрити dropdown, знайти пісню за виконавцем, змінити фільтр тональності, натиснути chord chip.
+- **Скріншот:** шапка desktop/mobile, profile dropdown, filter row і chord diagram dialog.
+
+### ChordPro player
+- **Проблема:** акорди займали зайву висоту/простір; не було аплікатур, capo, copy, focus і керування автопрокруткою.
+- **Файли:** `chordbook-frontend/components/LyricsContent.tsx`, `components/ChordDiagram.tsx`, `components/SongPlayer.tsx`, `app/songs/[id]/page.tsx`, `app/globals.css`, `lib/lyrics.ts`, `lib/transpose.ts`, `lib/transpose.test.ts`
+- **До:** акорди відображались статичними pill, транспонування лише міняло текст, автопрокрутка була checkbox без pause control.
+- **Після:** акорди ChordPro компактно показуються над наступним складом і клікабельні; SVG-аплікатури для Am/C/Dm/Em/F/G/D/Bm/A/E, перемикач лівша/правша та варіант F. Player має capo 0–7, транспонування/reset, звучну тональність, швидкість у px/s, start/pause, масштаб, copy та focus mode.
+- **Як перевірити:** відкрити демо-пісню з ChordPro, відкрити діаграму акорду, перемкнути handedness/F fingering, змінити capo/transpose, запустити/поставити autoscroll на паузу, скопіювати текст і увімкнути focus.
+- **Скріншот:** акорди над словами, F fingering diagram та нижня панель player.
+
+### Фільтрований пошук і власний demo seed
+- **Проблема:** не було безпечного повторюваного механізму наповнення нової Strapi БД; запит на готові сучасні хітові тексти потребує ліцензії.
+- **Файли:** `chordbook-frontend/app/songs/page.tsx`, `chordbook-backend/scripts/seed-library.js`, `chordbook-backend/package.json`, `chordbook-backend/.env.example`, `README.md`, `DEPLOY.md`
+- **До:** backend seed містив лише одну базову демо-пісню й не мав окремої idempotent команди каталогу.
+- **Після:** пошук каталогу включає назву, виконавця та жанр і фільтр key. Додано `npm run seed:library` із трьома оригінальними ChordPro демо-піснями: «Теплий світанок», «Open Road», «Місто не спить», авторами seed позначені `ChordBook Sessions` / `Original Demo`. Сід не перезаписує пісні; optional `SEED_OWNER_ID` прив'язує owner.
+- **Як перевірити:** для тестової БД виконати `npm run seed:library` двічі — другий запуск не має створити дублі; перевірити published status, artist/genre, key/BPM/chords і каталог. Для заповнення відомими композиціями використовуйте лише власний/ліцензований текст і акорди.
+- **Скріншот:** успішний запуск seed та каталог з оригінальними демо-треками.

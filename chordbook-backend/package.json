@@ -8,6 +8,7 @@
     "build": "strapi build",
     "start": "strapi start",
     "seed": "node ./scripts/seed.js",
+    "seed:library": "node ./scripts/seed-library.js",
     "replace-songs": "node ./scripts/replace-songs.js"
   },
   "dependencies": {
