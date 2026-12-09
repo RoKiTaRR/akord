@@ -1,12 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { usePathname } from 'next/navigation';
 import LyricsContent from './LyricsContent';
 import { t, type Language } from '../lib/i18n';
 import { transposeChord, transposeText } from '../lib/transpose';
 import { getSongKeyLabel } from '../lib/songOptions';
 import ChordBadge from './ChordBadge';
 import { getMetronomeFrequency, getMetronomeInterval } from '../lib/metronome';
+import {
+  focusModeOverlayClassName,
+  handleFocusModeKeyDown,
+  lockDocumentScroll,
+} from '../lib/playerFocus';
 
 export default function SongPlayer({
   songId,
@@ -34,8 +41,12 @@ export default function SongPlayer({
   const [metronomeOn, setMetronomeOn] = useState(false);
   const [metronomeError, setMetronomeError] = useState(false);
   const [activeBeat, setActiveBeat] = useState(-1);
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const focusContainerRef = useRef<HTMLDivElement>(null);
+  const focusToggleRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+  const previousPathnameRef = useRef(pathname);
   const bpm = Number.isFinite(tempo) && Number(tempo) > 0 ? Number(tempo) : 96;
   const baseKey = getSongKeyLabel(musicalKey || 'C');
   const baseMinor = baseKey.endsWith('m');
@@ -49,6 +60,49 @@ export default function SongPlayer({
     () => Array.from(new Set(chords.map((chord) => transposeChord(chord, semitones - capo)))),
     [chords, semitones, capo]
   );
+
+  const stopMetronome = useCallback(() => {
+    setMetronomeOn(false);
+    setActiveBeat(-1);
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== 'closed') void context.close();
+  }, []);
+
+  const exitFocus = useCallback(() => {
+    setFocus(false);
+    setAutoScroll(false);
+    stopMetronome();
+  }, [stopMetronome]);
+
+  useEffect(() => {
+    setPortalRoot(document.body);
+  }, []);
+
+  useEffect(() => {
+    if (!focus) return;
+    return lockDocumentScroll(document);
+  }, [focus]);
+
+  useEffect(() => {
+    if (!focus) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      handleFocusModeKeyDown(event, () => {
+        exitFocus();
+        window.requestAnimationFrame(() => focusToggleRef.current?.focus());
+      });
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exitFocus, focus]);
+
+  useEffect(() => {
+    if (previousPathnameRef.current === pathname) return;
+    previousPathnameRef.current = pathname;
+    exitFocus();
+  }, [exitFocus, pathname]);
 
   useEffect(() => {
     if (!autoScroll) return;
@@ -115,16 +169,12 @@ export default function SongPlayer({
   }, [bpm, metronomeOn]);
 
   useEffect(() => {
-    setMetronomeOn(false);
     setAutoScroll(false);
     setFocus(false);
     setSemitones(0);
     setCapo(0);
-    setActiveBeat(-1);
-    const context = audioContextRef.current;
-    audioContextRef.current = null;
-    if (context && context.state !== 'closed') void context.close();
-  }, [songId]);
+    stopMetronome();
+  }, [songId, stopMetronome]);
 
   useEffect(() => () => {
     const context = audioContextRef.current;
@@ -133,11 +183,7 @@ export default function SongPlayer({
 
   function toggleMetronome() {
     if (metronomeOn) {
-      setMetronomeOn(false);
-      setActiveBeat(-1);
-      const context = audioContextRef.current;
-      audioContextRef.current = null;
-      if (context && context.state !== 'closed') void context.close();
+      stopMetronome();
       return;
     }
 
@@ -166,24 +212,23 @@ export default function SongPlayer({
     });
   }
 
-  return (
+  const player = (
     <div
       ref={focusContainerRef}
-      className={focus ? 'fixed inset-0 z-50 overflow-y-auto bg-[#fafaf9] px-4 pb-24 pt-4 dark:bg-[#0b0c0e]' : 'space-y-5'}
+      role={focus ? 'dialog' : undefined}
+      aria-modal={focus || undefined}
+      aria-label={focus ? t(language, 'focusMode') : undefined}
+      className={focus
+        ? `${focusModeOverlayClassName} px-2 pb-3 pt-2 sm:px-4`
+        : 'space-y-5'}
     >
-      {focus && (
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-2">
-          <span className="text-sm font-semibold">ChordBook · {concertKey}</span>
-          <button type="button" onClick={() => setFocus(false)} className="rounded-lg px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-white/[0.08]">{t(language, 'exitFocus')}</button>
-        </div>
-      )}
-      <div className="sticky bottom-3 z-30 mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.08] bg-white/95 p-3 shadow-xl shadow-black/[0.08] backdrop-blur-xl dark:border-white/[0.1] dark:bg-gray-900/95">
+      <div className={`sticky z-30 mx-auto flex max-w-5xl flex-wrap items-center justify-between border border-black/[0.08] bg-white/95 shadow-xl shadow-black/[0.08] backdrop-blur-xl dark:border-white/[0.1] dark:bg-gray-900/95 ${focus ? 'top-2 gap-2 rounded-xl p-2' : 'bottom-3 gap-3 rounded-2xl p-3'}`}>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSemitones((value) => value - 1)}
             aria-label={t(language, 'transposeDown')}
-            className="rounded-lg px-2 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-white/[0.08]"
+            className={`rounded-lg text-sm hover:bg-gray-100 dark:hover:bg-white/[0.08] ${focus ? 'px-1.5 py-1' : 'px-2 py-1.5'}`}
           >
             −
           </button>
@@ -194,7 +239,7 @@ export default function SongPlayer({
             type="button"
             onClick={() => setSemitones((value) => value + 1)}
             aria-label={t(language, 'transposeUp')}
-            className="rounded-lg px-2 py-1.5 text-sm hover:bg-gray-100 dark:hover:bg-white/[0.08]"
+            className={`rounded-lg text-sm hover:bg-gray-100 dark:hover:bg-white/[0.08] ${focus ? 'px-1.5 py-1' : 'px-2 py-1.5'}`}
           >
             +
           </button>
@@ -202,20 +247,20 @@ export default function SongPlayer({
             type="button"
             onClick={() => setSemitones(0)}
             disabled={semitones === 0}
-            className="rounded-lg px-2 py-1.5 text-xs text-gray-500 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-white/[0.08]"
+            className={`rounded-lg text-xs text-gray-500 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-white/[0.08] ${focus ? 'px-1.5 py-1' : 'px-2 py-1.5'}`}
           >
             {t(language, 'reset')}
           </button>
-          <label className="flex items-center gap-2 border-l border-gray-200 pl-3 text-xs dark:border-white/10">
+          <label className={`flex items-center gap-1.5 border-l border-gray-200 text-xs dark:border-white/10 ${focus ? 'pl-2' : 'gap-2 pl-3'}`}>
             <span>{t(language, 'capo')}</span>
-            <select value={capo} onChange={(event) => setCapo(Number(event.target.value))} className="rounded-lg border-0 bg-gray-100 py-1 pl-2 pr-6 text-sm dark:bg-white/[0.08]">
+            <select value={capo} onChange={(event) => setCapo(Number(event.target.value))} className="rounded-lg border-0 bg-gray-100 py-1 pl-2 pr-5 text-sm dark:bg-white/[0.08]">
               {Array.from({ length: 8 }, (_, fret) => <option key={fret} value={fret}>{fret}</option>)}
             </select>
           </label>
-          <span className="text-xs text-gray-500">{t(language, 'soundingKey')}: <strong className="font-mono text-gray-900 dark:text-gray-100">{concertKey}</strong></span>
+          <span className="text-xs text-gray-500">{focus ? '' : `${t(language, 'soundingKey')}: `}<strong className="font-mono text-gray-900 dark:text-gray-100">{concertKey}</strong></span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center ${focus ? 'gap-1' : 'gap-2'}`}>
           <label className="flex items-center gap-2 text-xs">
             <span>{fontSize}px</span>
             <input
@@ -225,7 +270,7 @@ export default function SongPlayer({
               value={fontSize}
               onChange={(event) => setFontSize(Number(event.target.value))}
               aria-label={t(language, 'fontSize')}
-              className="w-20 accent-emerald-600"
+              className={`accent-emerald-600 ${focus ? 'w-14' : 'w-20'}`}
             />
           </label>
           <label className="flex items-center gap-2 text-xs">
@@ -238,7 +283,7 @@ export default function SongPlayer({
               value={scrollSpeed}
               onChange={(event) => setScrollSpeed(Number(event.target.value))}
               aria-label={t(language, 'autoScrollSpeed')}
-              className="w-16 accent-emerald-600"
+              className={`accent-emerald-600 ${focus ? 'w-12' : 'w-16'}`}
             />
             <span className="min-w-12 text-gray-500">{scrollSpeed} px/s</span>
           </label>
@@ -265,7 +310,7 @@ export default function SongPlayer({
               </span>
             )}
           </button>
-          <button type="button" onClick={async () => {
+          <button type="button" aria-label={t(language, 'copyChordPro')} onClick={async () => {
             setCopyError(false);
             try {
               await navigator.clipboard.writeText(transposedLyrics);
@@ -274,11 +319,17 @@ export default function SongPlayer({
             } catch {
               setCopyError(true);
             }
-          }} className="rounded-lg px-3 py-2 text-xs font-medium hover:bg-gray-100 dark:hover:bg-white/[0.08]">
-            {copied ? t(language, 'copied') : t(language, 'copyChordPro')}
+          }} className={`rounded-lg text-xs font-medium hover:bg-gray-100 dark:hover:bg-white/[0.08] ${focus ? 'px-2 py-1.5' : 'px-3 py-2'}`}>
+            {focus ? <span aria-hidden="true">{copied ? '✓' : '⧉'}</span> : (copied ? t(language, 'copied') : t(language, 'copyChordPro'))}
           </button>
-          <button type="button" onClick={() => setFocus((value) => !value)} className="rounded-lg px-3 py-2 text-xs font-medium hover:bg-gray-100 dark:hover:bg-white/[0.08]">
-            {focus ? t(language, 'exitFocus') : t(language, 'focusMode')}
+          <button
+            ref={focusToggleRef}
+            type="button"
+            onClick={() => focus ? exitFocus() : setFocus(true)}
+            aria-label={t(language, focus ? 'exitFocus' : 'focusMode')}
+            className={`rounded-lg text-xs font-medium hover:bg-gray-100 dark:hover:bg-white/[0.08] ${focus ? 'px-2 py-1.5' : 'px-3 py-2'}`}
+          >
+            {focus ? <span aria-hidden="true">×</span> : t(language, 'focusMode')}
           </button>
         </div>
       </div>
@@ -286,8 +337,8 @@ export default function SongPlayer({
       {metronomeError && <p role="status" className="mx-auto max-w-4xl text-right text-xs text-amber-700 dark:text-amber-300">{t(language, 'metronomeUnavailable')}</p>}
 
       {displayedChords.length > 0 && (
-        <div className="mx-auto max-w-4xl rounded-2xl border border-gray-200/80 bg-white/70 px-4 py-3 dark:border-white/[0.08] dark:bg-gray-900/70">
-          <div className="mb-2 flex items-center justify-between gap-3">
+        <div className={`mx-auto max-w-4xl border border-gray-200/80 bg-white/70 dark:border-white/[0.08] dark:bg-gray-900/70 ${focus ? 'rounded-xl px-2 py-1.5' : 'rounded-2xl px-4 py-3'}`}>
+          <div className={`flex items-center justify-between gap-3 ${focus ? 'mb-1' : 'mb-2'}`}>
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-gray-400">
               {t(language, 'songChordLibrary')}
             </h2>
@@ -300,7 +351,7 @@ export default function SongPlayer({
       )}
 
       <section
-        className={`mx-auto rounded-3xl bg-white px-6 py-8 dark:bg-gray-900 sm:px-10 ${focus ? 'max-w-3xl' : 'max-w-4xl border border-black/[0.05] shadow-sm dark:border-white/[0.06]'}`}
+        className={`mx-auto max-w-4xl ${focus ? 'px-1 py-3' : 'rounded-3xl border border-black/[0.05] bg-white px-6 py-8 shadow-sm dark:border-white/[0.06] dark:bg-gray-900 sm:px-10'}`}
         style={{ fontSize, fontFamily: 'Georgia, Cambria, "Times New Roman", serif' }}
       >
         {lyrics ? (
@@ -311,4 +362,6 @@ export default function SongPlayer({
       </section>
     </div>
   );
+
+  return focus && portalRoot ? createPortal(player, portalRoot) : player;
 }
