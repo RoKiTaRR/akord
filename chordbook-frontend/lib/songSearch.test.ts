@@ -16,14 +16,13 @@ describe('song search parameters', () => {
   });
 
   it('builds Strapi v4 filters only for non-empty normalized values', () => {
-    expect(buildSongListParams('Українська пісня', 'A_minor', 2, 12)).toEqual({
+    expect(buildSongListParams('Зоряний пил', 'G', 2, 12)).toEqual({
       'pagination[page]': 2,
       'pagination[pageSize]': 12,
       sort: 'publishedAt:desc',
-      'filters[$or][0][title][$containsi]': 'Українська пісня',
-      'filters[$or][1][artist][name][$containsi]': 'Українська пісня',
-      'filters[$or][2][genre][name][$containsi]': 'Українська пісня',
-      'filters[key][$eq]': 'A_minor',
+      'filters[$or][0][title][$containsi]': 'Зоряний пил',
+      'filters[$or][1][lyricsMd][$containsi]': 'Зоряний пил',
+      'filters[key][$eq]': 'G',
     });
 
     expect(buildSongListParams('', '', 1, 12)).not.toHaveProperty(

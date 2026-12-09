@@ -23,6 +23,9 @@ describe('song catalog API', () => {
     expect(url.searchParams.get('filters[$or][0][title][$containsi]')).toBe(
       'Пісня українською'
     );
+    expect(url.searchParams.get('filters[$or][1][lyricsMd][$containsi]')).toBe(
+      'Пісня українською'
+    );
     expect(url.searchParams.get('filters[key][$eq]')).toBe('A_minor');
   });
 

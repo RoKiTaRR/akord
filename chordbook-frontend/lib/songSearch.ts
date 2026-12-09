@@ -35,8 +35,7 @@ export function buildSongListParams(
 
   if (query) {
     params['filters[$or][0][title][$containsi]'] = query;
-    params['filters[$or][1][artist][name][$containsi]'] = query;
-    params['filters[$or][2][genre][name][$containsi]'] = query;
+    params['filters[$or][1][lyricsMd][$containsi]'] = query;
   }
 
   if (key) {
