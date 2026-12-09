@@ -4,7 +4,7 @@ type ScrollLockDocument = {
 };
 
 export const focusModeOverlayClassName =
-  'fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-[#fafaf9] dark:bg-[#0b0c0e]';
+  'fixed inset-0 z-50 !mt-0 overflow-y-auto overscroll-contain bg-[#fafaf9] dark:bg-[#0b0c0e]';
 
 export function handleFocusModeKeyDown(
   event: Pick<KeyboardEvent, 'key' | 'preventDefault'>,

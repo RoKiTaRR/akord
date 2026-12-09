@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import LyricsContent from './LyricsContent';
 import { t, type Language } from '../lib/i18n';
@@ -41,7 +40,6 @@ export default function SongPlayer({
   const [metronomeOn, setMetronomeOn] = useState(false);
   const [metronomeError, setMetronomeError] = useState(false);
   const [activeBeat, setActiveBeat] = useState(-1);
-  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const focusContainerRef = useRef<HTMLDivElement>(null);
   const focusToggleRef = useRef<HTMLButtonElement>(null);
@@ -74,10 +72,6 @@ export default function SongPlayer({
     setAutoScroll(false);
     stopMetronome();
   }, [stopMetronome]);
-
-  useEffect(() => {
-    setPortalRoot(document.body);
-  }, []);
 
   useEffect(() => {
     if (!focus) return;
@@ -363,5 +357,5 @@ export default function SongPlayer({
     </div>
   );
 
-  return focus && portalRoot ? createPortal(player, portalRoot) : player;
+  return player;
 }

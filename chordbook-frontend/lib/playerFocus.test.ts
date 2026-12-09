@@ -8,7 +8,7 @@ import {
 describe('player focus mode', () => {
   it('uses a full-screen overlay above the site header', () => {
     expect(focusModeOverlayClassName.split(/\s+/)).toEqual(
-      expect.arrayContaining(['fixed', 'inset-0', 'z-[100]', 'overflow-y-auto', 'overscroll-contain'])
+      expect.arrayContaining(['fixed', 'inset-0', 'z-50', '!mt-0', 'overflow-y-auto', 'overscroll-contain'])
     );
   });
 
